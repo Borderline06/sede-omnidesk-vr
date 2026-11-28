@@ -5,6 +5,7 @@ y el mismo escenario en modo VR (WebXR), con racks de servidores interactivos qu
 los sensores IoT de temperatura del proyecto (alerta sobre 32 °C).
 
 ## Herramientas
+
 - **A-Frame 1.6** (motor VR web sobre three.js y la API **WebXR**)
 - **Immersive Web Emulator** (extensión de Chrome de Meta): simulador de visor Meta Quest y sus controles
 - Python (servidor local) y Chrome
@@ -18,50 +19,61 @@ los archivos locales) y tener internet, porque A-Frame se carga desde su CDN.
 **Requisitos:** [Git](https://git-scm.com/), Google Chrome y **Python 3** (o Node.js, ver opción B).
 
 ### 1. Clonar el repositorio
+
 ```bash
-git clone https://github.com/<usuario>/sede-omnidesk-vr.git
+git clone https://github.com/Borderline06/sede-omnidesk-vr.git
 cd sede-omnidesk-vr
 ```
 
 ### 2. Levantar el servidor en el puerto 8000
+
 **Opción A – Python**
+
 ```bash
 python -m http.server 8000      # macOS / Linux: python3 -m http.server 8000
 ```
+
 En Windows, si `python` abre la Microsoft Store o dice "no se encontró Python", usa el lanzador:
+
 ```bash
 py -m http.server 8000
 ```
 
 **Opción B – Node.js** (si no tienes Python)
+
 ```bash
 npx http-server -p 8000
 ```
 
 ### 3. Abrir en el navegador
+
 Entra a **http://localhost:8000** en Chrome y haz clic en la escena para empezar.
 Para detener el servidor: `Ctrl + C` en la terminal.
 
 ### Probar el modo VR sin visor
+
 1. Instala la extensión **Immersive Web Emulator** (Meta) en Chrome.
 2. Abre las DevTools (`F12`) → pestaña **WebXR** y elige un Meta Quest.
 3. Recarga la página y pulsa el botón **VR** (abajo a la derecha).
 
 ### Problemas comunes
-| Síntoma | Solución |
-|---|---|
-| `Address already in use` / puerto ocupado | Usa otro puerto: `py -m http.server 8080` y abre http://localhost:8080 |
-| Escena en blanco | Revisa la conexión a internet (CDN de A-Frame) y la consola (`F12`) |
-| No suena la alarma | Chrome solo permite sonido tras el primer clic; pulsa `M` si lo silenciaste |
-| No ves los cambios | Recarga sin caché: `Ctrl + F5` |
+
+| Síntoma                                   | Solución                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `Address already in use` / puerto ocupado | Usa otro puerto: `py -m http.server 8080` y abre http://localhost:8080      |
+| Escena en blanco                          | Revisa la conexión a internet (CDN de A-Frame) y la consola (`F12`)         |
+| No suena la alarma                        | Chrome solo permite sonido tras el primer clic; pulsa `M` si lo silenciaste |
+| No ves los cambios                        | Recarga sin caché: `Ctrl + F5`                                              |
 
 ## Controles
-| Modo | Acción |
-|---|---|
-| Escritorio | Clic para capturar el mouse · W A S D / flechas · Shift correr · clic en un rack · T alerta aleatoria · R normalizar · M sonido · H ocultar ayuda |
-| VR (emulador o visor) | Joystick izquierdo moverse · joystick derecho girar 30° · gatillo sobre un rack para la alerta |
+
+| Modo                  | Acción                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escritorio            | Clic para capturar el mouse · W A S D / flechas · Shift correr · clic en un rack · T alerta aleatoria · R normalizar · M sonido · H ocultar ayuda |
+| VR (emulador o visor) | Joystick izquierdo moverse · joystick derecho girar 30° · gatillo sobre un rack para la alerta                                                    |
 
 ## Estructura
+
 ```
 sede-omnidesk-vr/
 ├── index.html                  Escena: luces, terreno, jugador, cámara y controles VR
