@@ -65,6 +65,25 @@ Para detener el servidor: `Ctrl + C` en la terminal.
 | No suena la alarma                        | Chrome solo permite sonido tras el primer clic; pulsa `M` si lo silenciaste |
 | No ves los cambios                        | Recarga sin caché: `Ctrl + F5`                                              |
 
+## Gemelo digital: modo EN VIVO con el backend de OmniDesk
+
+Si el backend está levantado (`docker compose up -d` en `omnidesk-backend`), la sede se conecta sola al
+broker EMQX por WebSocket (`ws://localhost:8083/mqtt`) y el indicador de abajo a la izquierda pasa a
+**● EN VIVO**. Entonces:
+
+- Cada rack (`SRV-01` … `SRV-08`) muestra la temperatura **real** que publica el simulador IoT del backend.
+- Al hacer clic (o gatillo VR) en un rack se publica `{"servidor": "SRV-03", "accion": "falla"}` en
+  `iot/omnidesk/servidores/control`. El simulador del backend aplica la falla, la temperatura sube y, al
+  pasar 32 °C, el backend crea el ticket de urgencia Alta, avisa por correo y la alerta aparece en
+  Streamlit y Grafana. `R` normaliza todos los racks.
+- Sin broker (o en GitHub Pages) la sede funciona en modo **SIMULADO**, igual que en la TA5.
+- Parámetros: `?mqtt=ws://IP-de-otra-pc:8083/mqtt` para usar otro broker, `?mqtt=off` para forzar el modo simulado.
+
+## Despliegue continuo
+
+`.github/workflows/pages.yml` valida el JavaScript y publica la sede en GitHub Pages en cada push a `main`
+(activar una vez en *Settings → Pages → Source: GitHub Actions*).
+
 ## Controles
 
 | Modo                  | Acción                                                                                                                                            |
@@ -80,6 +99,7 @@ sede-omnidesk-vr/
 ├── css/estilos.css             Instrucciones y aviso de alerta en pantalla
 └── js/
     ├── utilidades/
+    │   ├── gemelo-mqtt.js      Conexión MQTT por WebSocket con el backend (modo EN VIVO)
     │   ├── aleatorio.js        Números aleatorios con semilla (escenario reproducible)
     │   ├── terreno-altura.js   Función de altura del terreno (campus plano + colinas)
     │   ├── colisiones.js       Obstáculos para no atravesar objetos

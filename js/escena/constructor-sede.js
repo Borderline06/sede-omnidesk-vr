@@ -48,7 +48,8 @@
     let numero = 1;
     [-1.8, 1.8].forEach((filaZ, fila) => {
       for (let i = 0; i < 4; i++) {
-        f.rack(sede, dc.x - 2.4 + i * 1.6, dc.z + filaZ, fila === 0 ? 0 : 180, `R${numero++}`);
+        // Mismos nombres que los servidores del simulador IoT del backend (SRV-01 ... SRV-08)
+        f.rack(sede, dc.x - 2.4 + i * 1.6, dc.z + filaZ, fila === 0 ? 0 : 180, `SRV-0${numero++}`);
       }
     });
     // Panel de monitoreo IoT en la entrada

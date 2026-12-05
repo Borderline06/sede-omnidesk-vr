@@ -10,11 +10,16 @@
   <!-- Motor de realidad virtual: A-Frame (WebXR + three.js) -->
   <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
 
+  <!-- Cliente MQTT por WebSocket (gemelo digital con el broker EMQX de OmniDesk).
+       Si no carga o no hay broker, la sede funciona en modo simulado. -->
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+
   <!-- Utilidades propias -->
   <script src="js/utilidades/aleatorio.js"></script>
   <script src="js/utilidades/terreno-altura.js"></script>
   <script src="js/utilidades/colisiones.js"></script>
   <script src="js/utilidades/texturas.js"></script>
+  <script src="js/utilidades/gemelo-mqtt.js"></script>
 
   <!-- Componentes propios (se registran antes de que se cree la escena) -->
   <script src="js/componentes/terreno.js"></script>
@@ -36,7 +41,7 @@
       <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Moverse</td></tr>
       <tr><td><kbd>Mouse</kbd></td><td>Mirar alrededor</td></tr>
       <tr><td><kbd>Shift</kbd></td><td>Correr</td></tr>
-      <tr><td><kbd>Clic</kbd> en rack</td><td>Activar / apagar alerta</td></tr>
+      <tr><td><kbd>Clic</kbd> en rack</td><td>Provocar / resolver falla (en vivo: va al backend por MQTT)</td></tr>
       <tr><td><kbd>T</kbd> / <kbd>R</kbd></td><td>Alerta aleatoria / normalizar</td></tr>
       <tr><td><kbd>M</kbd></td><td>Sonido de alarma sí / no</td></tr>
       <tr><td><kbd>H</kbd></td><td>Ocultar esta ayuda</td></tr>
@@ -44,6 +49,7 @@
       <tr><td><kbd>VR</kbd></td><td>Botón abajo a la derecha</td></tr>
     </table>
   </div>
+  <div id="gemelo" class="simulado">● Modo SIMULADO</div>
   <div id="alerta" class="oculto"></div>
 
   <a-scene id="escena"
@@ -78,5 +84,21 @@
                 raycaster="objects: .interactivo; far: 10"></a-entity>
     </a-entity>
   </a-scene>
+  <script>
+    // Indicador del gemelo digital y conexión al broker al cargar la página
+    (function () {
+      const indicador = document.getElementById('gemelo');
+      const textos = {
+        'en-vivo': (url) => `● EN VIVO · telemetría real de EMQX (${url})`,
+        'conectando': (url) => `● Conectando a ${url}...`,
+        'simulado': () => '● Modo SIMULADO (sin broker MQTT)'
+      };
+      OmniDesk.gemelo.alCambiarModo((modo, url) => {
+        indicador.textContent = textos[modo](url);
+        indicador.className = modo;
+      });
+      OmniDesk.gemelo.conectar();
+    })();
+  </script>
 </body>
 </html>

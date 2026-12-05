@@ -41,3 +41,19 @@
 }
 @keyframes parpadeo { 50% { opacity: 0.55; } }
 .oculto { display: none !important; }
+
+/* Indicador del gemelo digital (conexión MQTT con el backend de OmniDesk) */
+#gemelo {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 10;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: 600 12px "Segoe UI", Arial, sans-serif;
+  color: #ffffff;
+  pointer-events: none;
+}
+#gemelo.en-vivo { background: #1b7f3b; }
+#gemelo.conectando { background: #9a6b00; }
+#gemelo.simulado { background: rgba(19, 35, 58, 0.85); }

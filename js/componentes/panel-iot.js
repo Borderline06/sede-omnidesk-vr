@@ -28,7 +28,8 @@ AFRAME.registerComponent('panel-iot', {
       `Racks: ${temps.length}   En alerta: ${calientes.length}`,
       `Temp. promedio: ${prom.toFixed(1)} C`,
       `Temp. maxima: ${max.toFixed(1)} C   Umbral: ${OmniDesk.UMBRAL_TEMPERATURA} C`,
-      calientes.length ? `ALERTA: ${calientes.map((r) => r.data.nombre).join(', ')}` : 'Estado: NORMAL'
+      calientes.length ? `ALERTA: ${calientes.map((r) => r.data.nombre).join(', ')}` : 'Estado: NORMAL',
+      OmniDesk.gemelo.modo === 'en-vivo' ? 'Fuente: EN VIVO (MQTT / EMQX)' : 'Fuente: SIMULADA (sin broker)'
     ].join('\n'));
     this.el.setAttribute('material', 'color', calientes.length ? '#7a0f1f' : '#13233a');
   }

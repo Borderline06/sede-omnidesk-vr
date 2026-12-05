@@ -1,5 +1,8 @@
-// Sistema y componente "rack-iot": simula los sensores de temperatura del data center,
-// igual que el módulo IoT de OmniDesk (alerta cuando un rack supera 32 °C).
+// Sistema y componente "rack-iot": racks del data center con sensor de temperatura.
+// Modo EN VIVO (gemelo digital): muestran la telemetría real del broker MQTT de OmniDesk y el clic
+// envía una orden de falla/normalización al simulador IoT del backend (ver gemelo-mqtt.js).
+// Modo SIMULADO (sin broker): cada rack simula su sensor localmente, como en la TA5.
+// En ambos modos la alerta se activa al superar 32 °C, el mismo umbral del backend y de Grafana.
 OmniDesk.UMBRAL_TEMPERATURA = 32;
 
 // ---- Sistema: conoce todos los racks y maneja las teclas globales y el aviso en pantalla ----
@@ -23,7 +26,7 @@ AFRAME.registerSystem('rack-iot', {
     window.addEventListener('keydown', (e) => {
       activarAudio();
       if (e.code === 'KeyT') this.alertaAleatoria();
-      if (e.code === 'KeyR') this.racks.forEach((r) => r.fijarAlerta(false));
+      if (e.code === 'KeyR') this.normalizarTodos();
       if (e.code === 'KeyM') this.sonidoActivo = !this.sonidoActivo;
       if (e.code === 'KeyH' && this.hud) this.hud.classList.toggle('oculto');
     });
@@ -54,6 +57,13 @@ AFRAME.registerSystem('rack-iot', {
     const normales = this.racks.filter((r) => !r.alerta);
     if (!normales.length) return;
     normales[Math.floor(Math.random() * normales.length)].fijarAlerta(true);
+  },
+
+  normalizarTodos: function () {
+    if (OmniDesk.gemelo.publicarOrden('TODOS', 'normalizar')) {
+      this.racks.forEach((r) => { r.ordenPendiente = 'normalizar'; });
+    }
+    this.racks.forEach((r) => { r.alerta = false; });
   },
 
   enAlerta: function () {
@@ -87,7 +97,9 @@ AFRAME.registerComponent('rack-iot', {
 
   init: function () {
     this.temperatura = this.data.temperatura;
-    this.alerta = false;
+    this.alerta = false;            // en vivo: falla informada por el simulador; simulado: falla local
+    this.enVivo = false;
+    this.ordenPendiente = null;     // orden enviada por MQTT que aún no se refleja en la telemetría
     this.ultimaLectura = 0;
     this.leds = [];
 
@@ -126,23 +138,42 @@ AFRAME.registerComponent('rack-iot', {
 
   remove: function () { this.system.quitar(this); },
 
-  fijarAlerta: function (valor) { this.alerta = valor; },
+  // Clic, gatillo VR o teclas T/R. En vivo la orden viaja por MQTT al simulador del backend:
+  // la temperatura real sube o baja y el backend crea (o no) el ticket automáticamente.
+  fijarAlerta: function (valor) {
+    if (OmniDesk.gemelo.publicarOrden(this.data.nombre, valor ? 'falla' : 'normalizar')) {
+      this.ordenPendiente = valor ? 'falla' : 'normalizar';
+    }
+    this.alerta = valor;
+  },
 
   actualizarVista: function () {
     const caliente = this.temperatura > OmniDesk.UMBRAL_TEMPERATURA;
     const color = caliente ? '#ff2b2b' : '#29d36b';
     this.leds.forEach((led) => led.setAttribute('material', 'color', color));
     this.etiqueta.setAttribute('color', caliente ? '#d0021b' : '#1f5fa8');
+    const pendiente = this.ordenPendiente ? `\n(orden ${this.ordenPendiente} enviada)` : '';
     this.etiqueta.setAttribute('value',
-      `${this.data.nombre} - ${this.temperatura.toFixed(1)} C${caliente ? '  ALERTA' : ''}`);
+      `${this.data.nombre} - ${this.temperatura.toFixed(1)} C${caliente ? '  ALERTA' : ''}${pendiente}`);
   },
 
   tick: function (tiempo) {
-    // Lectura del "sensor" cada segundo: la temperatura sube hacia 37 C en alerta o baja a 27 C
+    // Lectura del sensor cada segundo
     if (tiempo - this.ultimaLectura > 1000) {
       this.ultimaLectura = tiempo;
-      const objetivo = this.alerta ? 37 : 27;
-      this.temperatura += (objetivo - this.temperatura) * 0.3 + (Math.random() - 0.5) * 0.4;
+      const vivo = OmniDesk.gemelo.lecturaVigente(this.data.nombre, performance.now());
+      this.enVivo = !!vivo;
+      if (vivo) {
+        // Telemetría real (llega cada 10 s): se interpola para que el cambio se vea suave
+        this.temperatura += (vivo.temperatura - this.temperatura) * 0.5;
+        if (this.ordenPendiente && vivo.falla === (this.ordenPendiente === 'falla')) this.ordenPendiente = null;
+        this.alerta = vivo.falla;
+      } else {
+        // Simulación local: sube hacia 37 C en alerta o baja a 27 C
+        this.ordenPendiente = null;
+        const objetivo = this.alerta ? 37 : 27;
+        this.temperatura += (objetivo - this.temperatura) * 0.3 + (Math.random() - 0.5) * 0.4;
+      }
       this.actualizarVista();
     }
 
